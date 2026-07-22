@@ -270,11 +270,6 @@
         }, { threshold: 0.12, rootMargin: '0px 0px -20px 0px' });
         fadeEls.forEach(el => observer.observe(el));
 
-        // Nav toggle for mobile
-        document.querySelector('.nav-toggle').addEventListener('click', function() {
-            document.querySelector('.nav-links').classList.toggle('open');
-        });
-
         // Close nav on link click (mobile)
         document.querySelectorAll('.nav-links a').forEach(link => {
             link.addEventListener('click', () => {
