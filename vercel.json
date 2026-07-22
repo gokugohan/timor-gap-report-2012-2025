@@ -1,0 +1,9 @@
+{
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/", "destination": "/web/index.html" },
+    { "source": "/styles.css", "destination": "/web/styles.css" },
+    { "source": "/:year(\\d{4})", "destination": "/web/:year.html" },
+    { "source": "/:year(\\d{4}).html", "destination": "/web/:year.html" }
+  ]
+}
