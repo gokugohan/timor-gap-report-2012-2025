@@ -2,7 +2,7 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/", "destination": "/web/index.html" },
-    { "source": "/styles.css", "destination": "/web/styles.css" },
+    { "source": "/:asset(styles\\.css|tg\\.png|og-image\\.jpg|favicon\\.ico|favicon-16\\.png|favicon-32\\.png|apple-touch-icon\\.png)", "destination": "/web/:asset" },
     { "source": "/:year(\\d{4})", "destination": "/web/:year.html" },
     { "source": "/:year(\\d{4}).html", "destination": "/web/:year.html" }
   ]

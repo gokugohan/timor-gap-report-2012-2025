@@ -2,45 +2,72 @@
 
 An interactive, dashboard-style presentation of TIMOR GAP, E.P.'s publicly
 published annual reports, one page per year from 2012 to 2025, plus a
-landing page to browse them all.
+landing page to browse them all. Live at
+[timor-gap-report.vercel.app](https://timor-gap-report.vercel.app).
 
 **This is an unofficial, citizen-built project.** It is not affiliated
 with, endorsed by, or produced by TIMOR GAP, E.P. It repackages TIMOR
 GAP's own public annual reports into a more explorable format. For
 official information, see [timorgap.com](https://www.timorgap.com).
+This disclaimer is also shown directly on the landing page.
 
 ## Structure
 
 ```
 .
-├── web/           HTML dashboards + shared stylesheet (deployed as the site)
-│   ├── index.html     Landing page — one card per year, links to each dashboard
+├── web/                    HTML dashboards + shared assets (deployed as the site)
+│   ├── index.html              Landing page — one card per year, links + PDF downloads
 │   ├── 2012.html … 2025.html   One dashboard per annual report
-│   └── styles.css      Shared stylesheet for every page
-├── reports/       Source PDFs, one per year (2012.pdf … 2025.pdf)
-└── vercel.json    Deployment config (see below)
+│   ├── styles.css              Shared stylesheet for every page
+│   ├── tg.png                  Logo (transparent background), used in the nav on every page
+│   ├── og-image.jpg            1200×630 social-preview image (Open Graph / Twitter Card)
+│   ├── favicon.ico, favicon-16.png, favicon-32.png, apple-touch-icon.png
+│   └── ...
+├── reports/                Source PDFs, one per year (2012.pdf … 2025.pdf)
+└── vercel.json             Deployment config (see below)
 ```
 
 All pages share one stylesheet (`web/styles.css`) — colors, layout,
 components, and typography are defined once and reused across all 15
 pages.
 
+## SEO & social preview
+
+Every page has its own `<title>`, meta description, canonical URL, and
+Open Graph / Twitter Card tags, all pointing at
+`https://timor-gap-report.vercel.app`. The landing page (`/`) uses
+`og:type=website`; individual year pages use `og:type=article` with a
+description built from that year's actual highlights. All pages share
+the same `og-image.jpg` as their link-preview image, so sharing the
+site root — the primary URL people will share — shows the landing
+page's branding and description as the social card.
+
+If the domain ever changes, update the `BASE` value baked into every
+page's canonical/OG/Twitter URLs (a simple find-and-replace across
+`web/*.html` for the old domain string).
+
 ## Local preview
 
-Any static file server works, served from the **repo root** (not
-`web/`), since `web/index.html` links to `/styles.css` and the PDF
-download buttons link to `/reports/<year>.pdf` as root-absolute paths:
+Every page references its CSS, logo, favicons, and OG image as
+root-absolute paths (`/styles.css`, `/tg.png`, `/og-image.jpg`, …)
+because that's how they resolve once `vercel.json`'s rewrites put
+`web/` at the site root. A plain static file server doesn't apply
+those rewrites, so it can't reproduce the real site — pages will load
+unstyled, without the logo/favicon, and clean URLs like `/2012` won't
+resolve.
+
+For a real local preview, install the Vercel CLI and run it from the
+repo root:
 
 ```
-python -m http.server 8000
+vercel dev
 ```
 
-Then open `http://localhost:8000/web/index.html`.
-
-Note: a plain static server doesn't understand `vercel.json`, so clean
-URLs like `/2012` (instead of `/web/2012.html`) won't work locally
-unless you use the Vercel CLI's `vercel dev` instead of a plain file
-server.
+A plain server (e.g. `python -m http.server 8000` from the repo root)
+is only useful for confirming that individual files exist at their
+real paths, e.g. `http://localhost:8000/web/index.html` or
+`http://localhost:8000/reports/2012.pdf` — not for previewing the site
+as visitors will see it.
 
 ## Deploying (Vercel)
 
@@ -52,12 +79,15 @@ server.
 4. Deploy. `vercel.json` rewrites requests so the site behaves as if
    `web/` were the root:
    - `/` → `web/index.html`
-   - `/styles.css` → `web/styles.css`
    - `/2012` (and `/2012.html`) → `web/2012.html`, and likewise for
      every year through 2025
+   - `/styles.css`, `/tg.png`, `/og-image.jpg`, `/favicon.ico`,
+     `/favicon-16.png`, `/favicon-32.png`, `/apple-touch-icon.png` →
+     their counterparts under `web/`
    - `/reports/2012.pdf` etc. need no rewrite — they're served from
      their real path.
 
 After deploying, every report is reachable at a clean URL
-(`yoursite.com/2012`) with no `.html` in the address bar, and each
-year's source PDF is downloadable from the landing page.
+(`timor-gap-report.vercel.app/2012`) with no `.html` in the address
+bar, each year's source PDF is downloadable from the landing page, and
+sharing any page link shows a branded social preview card.
