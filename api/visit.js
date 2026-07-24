@@ -1,4 +1,4 @@
-import { head, put } from '@vercel/blob';
+import { list, put } from '@vercel/blob';
 
 // Persistent visitor log stored in Vercel Blob storage (survives redeploys
 // and cold starts, unlike the function's own /tmp filesystem).
@@ -13,14 +13,13 @@ function getClientIp(req) {
 }
 
 async function readExistingLog() {
-  try {
-    const blob = await head(LOG_PATH);
-    const response = await fetch(blob.url);
-    return response.ok ? await response.text() : '';
-  } catch (err) {
-    // No log file yet on first-ever visit.
-    return '';
-  }
+  // head() needs a full blob URL, which we don't have a fixed one for, so
+  // look the current blob up by its (stable, non-random-suffixed) pathname.
+  const { blobs } = await list({ prefix: LOG_PATH, limit: 1 });
+  const existingBlob = blobs.find((b) => b.pathname === LOG_PATH);
+  if (!existingBlob) return '';
+  const response = await fetch(existingBlob.url);
+  return response.ok ? await response.text() : '';
 }
 
 export default async function handler(req, res) {
