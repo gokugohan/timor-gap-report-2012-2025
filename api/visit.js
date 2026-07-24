@@ -46,6 +46,9 @@ export default async function handler(req, res) {
     res.status(204).end();
   } catch (err) {
     console.error('Failed to log visit:', err);
-    res.status(500).json({ error: 'Failed to log visit' });
+    // TODO: remove `details` once the 500 is diagnosed — temporary so the
+    // real error is visible in the browser without digging through Vercel's
+    // dashboard logs.
+    res.status(500).json({ error: 'Failed to log visit', details: err instanceof Error ? err.message : String(err) });
   }
 }
