@@ -1,7 +1,8 @@
 import { list, put } from '@vercel/blob';
 
 // Persistent visitor log stored in Vercel Blob storage (survives redeploys
-// and cold starts, unlike the function's own /tmp filesystem).
+// and cold starts, unlike the function's own /tmp filesystem). The store
+// is private, so reads/writes need the read-write token as a bearer header.
 const LOG_PATH = 'visitors.log';
 
 function getClientIp(req) {
@@ -18,7 +19,9 @@ async function readExistingLog() {
   const { blobs } = await list({ prefix: LOG_PATH, limit: 1 });
   const existingBlob = blobs.find((b) => b.pathname === LOG_PATH);
   if (!existingBlob) return '';
-  const response = await fetch(existingBlob.url);
+  const response = await fetch(existingBlob.url, {
+    headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
+  });
   return response.ok ? await response.text() : '';
 }
 
@@ -38,7 +41,7 @@ export default async function handler(req, res) {
   try {
     const existing = await readExistingLog();
     await put(LOG_PATH, existing + line, {
-      access: 'public',
+      access: 'private',
       contentType: 'text/plain',
       addRandomSuffix: false,
       allowOverwrite: true,
@@ -46,9 +49,6 @@ export default async function handler(req, res) {
     res.status(204).end();
   } catch (err) {
     console.error('Failed to log visit:', err);
-    // TODO: remove `details` once the 500 is diagnosed — temporary so the
-    // real error is visible in the browser without digging through Vercel's
-    // dashboard logs.
-    res.status(500).json({ error: 'Failed to log visit', details: err instanceof Error ? err.message : String(err) });
+    res.status(500).json({ error: 'Failed to log visit' });
   }
 }

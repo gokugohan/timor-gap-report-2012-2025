@@ -75,7 +75,8 @@ Every page loads `web/visitor-log.js`, which fires a `navigator.sendBeacon`
 (with a `fetch` fallback) to `POST /api/visit` on load, sending only the
 page path. The serverless function at `api/visit.js` appends a line
 (timestamp, IP, path, user agent, referrer) to a `visitors.log` file kept
-in **Vercel Blob storage**.
+in **Vercel Blob storage**, written with `access: 'private'` — the file
+isn't reachable by a public URL, only via the store's read-write token.
 
 Blob storage is used instead of writing to disk because Vercel's
 serverless functions run on an ephemeral filesystem — anything written
@@ -87,10 +88,21 @@ To enable it on a deployed project:
 1. In the Vercel dashboard, open the project → **Storage** → **Create
    Database** → **Blob**, and connect it to this project. Vercel sets the
    `BLOB_READ_WRITE_TOKEN` environment variable automatically.
-2. Redeploy. `visitors.log` is created on the first visit and appended to
+2. Add a `VISITOR_LOG_KEY` environment variable (any random string you
+   pick) — it gates the read endpoint below.
+3. Redeploy. `visitors.log` is created on the first visit and appended to
    on every subsequent one.
-3. Download/inspect the log via the Blob store's dashboard, or fetch its
-   public URL (visible under Storage → Blob → the `visitors.log` object).
+
+To view the log:
+
+- **Vercel dashboard** — Storage → your Blob store → `visitors.log` →
+  view/download. Works regardless of the key, since the dashboard is
+  already authenticated as you.
+- **`GET /api/visitors-log?key=<VISITOR_LOG_KEY>`** — a small read-only
+  endpoint (`api/visitors-log.js`) that checks the key against the
+  `VISITOR_LOG_KEY` env var and returns the raw log as `text/plain`.
+  Without a matching key it 401s, so the log (which contains visitor IPs)
+  isn't world-readable.
 
 Locally, `vercel dev` picks up Blob credentials via `vercel env pull` (run
 `vercel link` once, then `vercel env pull` to get a local `.env` with
