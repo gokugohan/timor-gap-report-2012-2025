@@ -69,6 +69,34 @@ real paths, e.g. `http://localhost:8000/web/index.html` or
 `http://localhost:8000/reports/2012.pdf` — not for previewing the site
 as visitors will see it.
 
+## Visitor logging
+
+Every page loads `web/visitor-log.js`, which fires a `navigator.sendBeacon`
+(with a `fetch` fallback) to `POST /api/visit` on load, sending only the
+page path. The serverless function at `api/visit.js` appends a line
+(timestamp, IP, path, user agent, referrer) to a `visitors.log` file kept
+in **Vercel Blob storage**.
+
+Blob storage is used instead of writing to disk because Vercel's
+serverless functions run on an ephemeral filesystem — anything written
+locally (including `/tmp`) is lost between invocations and redeploys.
+Blob storage persists across both.
+
+To enable it on a deployed project:
+
+1. In the Vercel dashboard, open the project → **Storage** → **Create
+   Database** → **Blob**, and connect it to this project. Vercel sets the
+   `BLOB_READ_WRITE_TOKEN` environment variable automatically.
+2. Redeploy. `visitors.log` is created on the first visit and appended to
+   on every subsequent one.
+3. Download/inspect the log via the Blob store's dashboard, or fetch its
+   public URL (visible under Storage → Blob → the `visitors.log` object).
+
+Locally, `vercel dev` picks up Blob credentials via `vercel env pull` (run
+`vercel link` once, then `vercel env pull` to get a local `.env` with
+`BLOB_READ_WRITE_TOKEN`). Without that token, `/api/visit` requests will
+fail with a 500 — the pages still work fine, they just won't log.
+
 ## Deploying (Vercel)
 
 1. Import this repository into Vercel.
